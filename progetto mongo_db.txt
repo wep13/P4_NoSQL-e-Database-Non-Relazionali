@@ -1,0 +1,189 @@
+// 1. CREAZIONE DEL DATABASE
+
+// Selezioniamo il database cartelle_cliniche.
+// MongoDB lo creerà effettivamente al primo inserimento se non esiste già.
+
+use("cartelle_cliniche");
+
+// Pulizia iniziale: rimuove la collection se esiste già,
+// così ogni esecuzione parte da uno stato pulito e non crea duplicati.
+db.pazienti.drop();
+
+// Creiamo la collection pazienti
+
+db.createCollection("pazienti");
+
+// Inseriamo cinque pazienti fittizi.
+// Ogni documento contiene il nome del paziente e un array
+// di ricoveri con date, diagnosi, anamnesi e prognosi.
+
+// Abbiamo deciso di inserire i ricoveri embeddati all'interno del documento del paziente, in quanto
+// rappresentano informazioni strettamente correlate al paziente stesso e vengono consultate insieme.
+// In questo modo non abbiamo bisogno di effettuare join tra collection diverse.
+
+// 2. INSERIMENTO DEI PAZIENTI
+
+db.pazienti.insertMany([
+
+// PAZIENTE 1: MARIO ROSSI
+
+  {
+    nome: "Mario Rossi",
+
+    ricoveri: [
+
+      {
+        // Data di ingresso in ospedale.
+        data: ISODate("2026-01-10T08:30:00Z"),
+        diagnosi: "Polmonite batterica",
+        anamnesi: "Paziente con febbre elevata, tosse produttiva e difficoltà respiratorie",
+        prognosi: "Favorevole dopo terapia antibiotica e monitoraggio respiratorio.",
+        data_dimissione: ISODate("2026-01-18T10:00:00Z")
+      },
+
+      {
+        data: ISODate("2026-04-05T14:00:00Z"),
+        diagnosi: "Bronchite acuta",
+        anamnesi: "Tosse persistente da circa cinque giorni, febbricola e malessere generale.",
+        prognosi: "Buona, previsto recupero completo con terapia farmacologica.",
+        data_dimissione: ISODate("2026-04-08T11:00:00Z")
+      }
+    ]
+  },
+
+  // PAZIENTE 2: LAURA BIANCHI
+
+  {
+    nome: "Laura Bianchi",
+
+    ricoveri: [
+
+      {
+        data: ISODate("2026-02-02T09:00:00Z"),
+        diagnosi: "Colecistite acuta",
+        anamnesi: "Dolore addominale, nausea e vomito. Calcoli biliari.",
+        prognosi: "Favorevole dopo trattamento chirurgico e periodo di osservazione.",
+        data_dimissione: ISODate("2026-02-12T10:30:00Z")
+      },
+
+      {
+        data: ISODate("2026-06-15T07:30:00Z"),
+        diagnosi: "Gastroenterite acuta",
+        anamnesi: "Episodi ripetuti di diarrea e vomito con lieve disidratazione.",
+        prognosi: "Favorevole dopo reidratazione e terapia di supporto.",
+        data_dimissione: ISODate("2026-06-17T12:00:00Z")
+      }
+    ]
+  },
+
+  // PAZIENTE 3: GIUSEPPE VERDI
+
+  {
+    nome: "Giuseppe Verdi",
+
+    ricoveri: [
+
+      {
+        data: ISODate("2026-01-20T11:00:00Z"),
+        diagnosi: "Frattura del femore",
+        anamnesi: "Trauma accidentale con dolore intenso e impossibilità alla deambulazione.",
+        prognosi: "Recupero graduale previsto con fisioterapia e riabilitazione.",
+        data_dimissione: ISODate("2026-02-15T09:00:00Z")
+      },
+
+      {
+        data: ISODate("2026-05-10T08:00:00Z"),
+        diagnosi: "Complicanze post-operatorie ortopediche",
+        anamnesi: "Dolore persistente nella sede dell'intervento e ridotta mobilità articolare.",
+        prognosi: "Discreta, indicato proseguimento del percorso riabilitativo.",
+        data_dimissione: ISODate("2026-05-18T10:00:00Z")
+      }
+    ]
+  },
+
+  // PAZIENTE 4: ANNA FERRARI
+
+  {
+    nome: "Anna Ferrari",
+
+    ricoveri: [
+
+      {
+        data: ISODate("2026-03-01T10:00:00Z"),
+        diagnosi: "Scompenso cardiaco",
+        anamnesi: "Dispnea da sforzo, edemi agli arti inferiori e affaticamento.",
+        prognosi: "Riservata, con miglioramento dopo terapia e stabilizzazione clinica.",
+        data_dimissione: ISODate("2026-03-14T11:00:00Z")
+      },
+
+      {
+        data: ISODate("2026-07-04T08:30:00Z"),
+        diagnosi: "Aritmia cardiaca",
+        anamnesi: "Palpitazioni e sensazione di vertigine.",
+        prognosi: "Favorevole dopo stabilizzazione del ritmo cardiaco.",
+        data_dimissione: ISODate("2026-07-07T10:00:00Z")
+      }
+    ]
+  },
+
+  // PAZIENTE 5: FRANCESCA CONTI
+
+  {
+    nome: "Francesca Conti",
+
+    ricoveri: [
+
+      {
+        data: ISODate("2026-02-20T13:00:00Z"),
+        diagnosi: "Appendicite acuta",
+        anamnesi: "Dolore addominale localizzato nella fossa iliaca destra, nausea e febbre.",
+        prognosi: "Favorevole dopo intervento chirurgico e osservazione post-operatoria.",
+        data_dimissione: ISODate("2026-02-24T09:00:00Z")
+      },
+
+      {
+        data: ISODate("2026-08-01T09:00:00Z"),
+        diagnosi: "Anemia sideropenica",
+        anamnesi: "Astenia, pallore e affaticamento. Esami ematici indicativi di carenza di ferro.",
+        prognosi: "Favorevole con trattamento e controlli ematologici periodici.",
+        data_dimissione: ISODate("2026-08-06T11:00:00Z")
+      }
+    ]
+  }
+
+]);
+
+
+// 3. CALCOLO DEI KPI
+
+db.pazienti.aggregate([
+
+// Utilizzo $unwind per creare un documento per ogni ricovero di ogni paziente
+// Ottengo in questo modo un documento per ogni ricovero (10 attuali)
+
+  { $unwind: "$ricoveri" },
+
+// Utilizzo $project per creare il campo degenza che rappresenta la durata di ogni ricovero espressa in giorni.
+
+  { $project: {
+    nome: 1,
+    degenza: {
+      $dateDiff: {
+        startDate: "$ricoveri.data",
+        endDate: "$ricoveri.data_dimissione",
+        unit: "day"
+      }
+    }
+} },
+
+// Raggruppo per paziente e calcolo la degenza media per ogni paziente.
+// Con _id: null si ottiene invece un unico indicatore globale
+
+  { $group: {
+     _id: "$nome",
+     degenza_media_giorni: { $avg: "$degenza" } } },
+
+
+])
+
+// Il risultato finale è un documento per ogni paziente con il nome e la degenza media in giorni.
