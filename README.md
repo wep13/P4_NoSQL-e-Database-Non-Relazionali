@@ -121,21 +121,3 @@ mongosh --file progetto_mongodb.js
 ├── progetto_mongodb.js   # creazione database, popolamento e calcolo KPI
 └── README.md
 ```
-
-## Possibili sviluppi
-
-- Validazione dello schema con `$jsonSchema`
-- Indice su `nome` per le ricerche per paziente
-- KPI aggiuntivi: numero di ricoveri per paziente, diagnosi più frequenti, degenza media per diagnosi
-
-## Note sui dati
-
-Tutti i dati (pazienti, diagnosi, date) sono **fittizi** e utilizzati esclusivamente a scopo didattico.
-.
-├── progetto_mongodb.js   # creazione DB, inserimento dati e KPI
-└── README.md
-```
-
-## ⚠️ Nota
-
-Tutti i dati presenti (pazienti, diagnosi, date) sono **fittizi** e creati a solo scopo didattico.
